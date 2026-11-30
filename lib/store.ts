@@ -1,0 +1,3 @@
+export type Tif={id:string,title:string,body:string,color:'red'|'orange'|'green'|'blue',kind:string};
+const seed:Tif[]=[{id:'1',title:'Card payment due',body:'An important payment notice was identified.',color:'red',kind:'FINANCE'},{id:'2',title:'Subscription renewal',body:'A renewal notice is approaching.',color:'orange',kind:'RENEWAL'},{id:'3',title:'Price dropped',body:'A watched item reached your target range.',color:'blue',kind:'SHOPPING'},{id:'4',title:'Refund received',body:'A positive account update was identified.',color:'green',kind:'UPDATE'}];
+const g=globalThis as unknown as {tifStore?:Tif[]};export const store=g.tifStore??seed;if(process.env.NODE_ENV!=='production')g.tifStore=store;

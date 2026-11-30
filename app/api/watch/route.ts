@@ -1,0 +1,1 @@
+import{NextResponse}from'next/server';export async function POST(r:Request){const x=await r.json();return NextResponse.json({id:crypto.randomUUID(),status:'CREATED',query:String(x.query??''),targetPrice:Number(x.targetPrice??0)})}

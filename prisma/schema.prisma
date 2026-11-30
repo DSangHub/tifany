@@ -1,0 +1,6 @@
+generator client { provider = "prisma-client" output = "../generated/prisma" }
+datasource db { provider = "postgresql" }
+model User { id String @id @default(cuid()) email String @unique suggestions Boolean @default(true) createdAt DateTime @default(now()) tifs Tif[] watches Watch[] rules Rule[] }
+model Tif { id String @id @default(cuid()) userId String user User @relation(fields:[userId],references:[id],onDelete:Cascade) title String body String color String kind String sourceId String? createdAt DateTime @default(now()) @@index([userId,createdAt]) }
+model Watch { id String @id @default(cuid()) userId String user User @relation(fields:[userId],references:[id],onDelete:Cascade) query String productUrl String? targetPrice Decimal? active Boolean @default(true) createdAt DateTime @default(now()) }
+model Rule { id String @id @default(cuid()) userId String user User @relation(fields:[userId],references:[id],onDelete:Cascade) name String type String config Json enabled Boolean @default(true) }

@@ -1,1 +1,0 @@
-import{NextResponse}from'next/server';export async function GET(){return NextResponse.json([{id:'renewal',name:'Renewals',enabled:true},{id:'important',name:'Important senders',enabled:true},{id:'cleanup',name:'Auto cleanup',enabled:false}])}

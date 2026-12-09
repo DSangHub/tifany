@@ -1,3 +1,2 @@
-import{NextResponse}from'next/server';import{store}from'../../../lib/store';import{z}from'zod';
-const S=z.object({title:z.string().min(1).max(120),body:z.string().max(500).default(''),color:z.enum(['red','orange','green','blue']).default('blue'),kind:z.string().max(30).default('INFO')});
-export async function GET(){return NextResponse.json(store)}export async function POST(r:Request){const x=S.safeParse(await r.json());if(!x.success)return NextResponse.json({error:'Invalid Tif'},{status:400});const item={id:crypto.randomUUID(),...x.data};store.unshift(item);return NextResponse.json(item,{status:201})}
+export async function GET(){return Response.json({error:'Use the authenticated /api/ai/tifs endpoint'},{status:410});}
+export async function POST(){return Response.json({error:'Use the authenticated /api/ai/tifs endpoint'},{status:410});}

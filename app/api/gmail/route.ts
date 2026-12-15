@@ -8,6 +8,7 @@ export const maxDuration=60;
 const actionSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('connect')}),
  z.object({action:z.literal('list')}),
+ z.object({action:z.literal('list-renewals')}),
  z.object({action:z.literal('analyze'),id:z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),consent:z.literal(true),suggestions:z.boolean().default(true)}),
  z.object({action:z.literal('disconnect')}),
  z.object({action:z.literal('delete-tifs')})
@@ -46,7 +47,7 @@ export async function POST(req:NextRequest){try{
    return Response.json({deleted:true});
  }
  const {access,email}=await accessFor(c);
- if(data.action==='list')return Response.json({messages:await inbox(access)},{headers:{'Cache-Control':'no-store'}});
+ if(data.action==='list'||data.action==='list-renewals')return Response.json({messages:await inbox(access,data.action==='list-renewals')},{headers:{'Cache-Control':'no-store'}});
  const detail=await selectedMessage(access,data.id);
  // Only the selected message's subject, date, and short snippet are transferred.
  const message='Gmail subject: '+detail.subject+'\nMessage date: '+detail.date+'\nPreview (may be incomplete): '+detail.snippet;

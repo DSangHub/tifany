@@ -86,8 +86,9 @@ export function messageDetails(m:GmailMessage){
   const header=(name:string)=>m.payload?.headers?.find(h=>h.name.toLowerCase()===name.toLowerCase())?.value||'';
   return {id:m.id,subject:header('Subject').slice(0,300)||'(No subject)',from:header('From').slice(0,300),date:header('Date').slice(0,100),snippet:(m.snippet||'').slice(0,2000)};
 }
-export async function inbox(access:string){
-  const q=new URLSearchParams({labelIds:'INBOX',maxResults:'10',q:'newer_than:30d'});
+export async function inbox(access:string,subscriptions=false){
+  const query=subscriptions?'newer_than:365d {subscription renewal "auto-renew" "free trial" "membership renewal" unsubscribe}':'newer_than:30d';
+  const q=new URLSearchParams({labelIds:'INBOX',maxResults:'10',q:query});
   const result=await googleRead<{messages?:{id:string}[]}>(access,'messages?'+q);
   return Promise.all((result.messages||[]).slice(0,10).map(async m=>{
     const p=new URLSearchParams({format:'metadata',fields:'id,payload(headers),labelIds'});

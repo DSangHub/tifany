@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {context} from '../../../../lib/ai-tifs';
-import {configuration,cookieName,callbackPath,unseal,pendingSchema,equals,googleToken,googleRead,saveConnection,connection,revoke} from '../../../../lib/gmail';
+import {configuration,matchesCallbackOrigin,cookieName,callbackPath,unseal,pendingSchema,equals,googleToken,googleRead,saveConnection,connection,revoke} from '../../../../lib/gmail';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
@@ -11,7 +11,7 @@ export async function GET(req:NextRequest){
    const res=NextResponse.redirect(url);res.cookies.set(cookieName,'',{httpOnly:true,secure:true,sameSite:'lax',path:callbackPath,maxAge:0});
    res.headers.set('Cache-Control','no-store');res.headers.set('Referrer-Policy','no-referrer');return res;
  }
- if(req.nextUrl.origin!==origin)return finish('domain');
+ if(!matchesCallbackOrigin(req,new URL(origin)))return finish('domain');
  let newRefresh:string|undefined;
  try{
    const encrypted=req.cookies.get(cookieName)?.value;

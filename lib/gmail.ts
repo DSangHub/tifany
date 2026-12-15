@@ -25,6 +25,15 @@ export function configuration(){
   if(encryptionKey.length!==32)return bad('GMAIL_TOKEN_ENCRYPTION_KEY must decode to 32 bytes');
   return {clientId,clientSecret,redirect,uri,encryptionKey};
 }
+// On Vercel, the externally accessed HTTPS host is carried by the proxy headers.
+export function matchesCallbackOrigin(req:Request,uri:URL){
+  if(new URL(req.url).origin===uri.origin)return true;
+  const expected=uri.host.toLowerCase();
+  const host=req.headers.get('host')?.toLowerCase();
+  const proto=req.headers.get('x-forwarded-proto')?.toLowerCase();
+  // Require the production HTTPS host, never a hostname taken from OAuth input.
+  return host===expected&&proto==='https';
+}
 export function seal(value:unknown,aad:string){
   const iv=randomBytes(12);const cipher=createCipheriv('aes-256-gcm',configuration().encryptionKey,iv);
   cipher.setAAD(Buffer.from(aad));

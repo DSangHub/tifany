@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {context,rest,failure,ApiError,analyzeTif} from '../../../lib/ai-tifs';
-import {configuration,connection,oauthStart,cookieName,callbackPath,accessFor,inbox,selectedMessage,sourceKey,revoke} from '../../../lib/gmail';
+import {configuration,matchesCallbackOrigin,connection,oauthStart,cookieName,callbackPath,accessFor,inbox,selectedMessage,sourceKey,revoke} from '../../../lib/gmail';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 export const maxDuration=60;
@@ -28,7 +28,7 @@ export async function POST(req:NextRequest){try{
  const data=action.data;
  if(data.action==='connect'){
    const cfg=configuration();
-   if(req.nextUrl.origin!==cfg.uri.origin)throw new ApiError(400,'Open Tifany on its configured production domain before connecting Gmail');
+   if(!matchesCallbackOrigin(req,cfg.uri))throw new ApiError(400,'Open Tifany on its configured production domain before connecting Gmail');
    if(await connection(c))throw new ApiError(409,'Gmail is already connected');
    const pending=oauthStart(req.headers.get('authorization')!,c.user.id);
    const res=NextResponse.json({url:pending.url},{headers:{'Cache-Control':'no-store'}});

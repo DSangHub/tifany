@@ -6,12 +6,23 @@ export const scope='https://www.googleapis.com/auth/gmail.readonly';
 export const cookieName='__Secure-tifany-gmail-oauth';
 export const callbackPath='/api/gmail/callback';
 export function configuration(){
-  const clientId=process.env.GOOGLE_CLIENT_ID,clientSecret=process.env.GOOGLE_CLIENT_SECRET;
-  const redirect=process.env.GMAIL_REDIRECT_URI;
-  const encryptionKey=Buffer.from(process.env.GMAIL_TOKEN_ENCRYPTION_KEY||'','base64');
-  if(!clientId||!clientSecret||!redirect||encryptionKey.length!==32)throw new ApiError(503,'Gmail setup is not complete');
-  let uri:URL;try{uri=new URL(redirect);}catch{throw new ApiError(503,'Invalid Gmail callback URL');}
-  if(uri.protocol!=='https:'||uri.pathname!==callbackPath||uri.search||uri.hash||uri.username||uri.password)throw new ApiError(503,'Invalid Gmail callback URL');
+  // Only report fixed diagnostic labels; never log environment variable values.
+  const bad=(reason:string):never=>{
+    console.warn('[Tifany Gmail configuration] '+reason);
+    throw new ApiError(503,reason);
+  };
+  const clientId=process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret=process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const redirect=process.env.GMAIL_REDIRECT_URI?.trim();
+  const encodedKey=process.env.GMAIL_TOKEN_ENCRYPTION_KEY?.trim();
+  if(!clientId||!clientId.endsWith('.apps.googleusercontent.com'))return bad('GOOGLE_CLIENT_ID must be a Google OAuth web client ID');
+  if(!clientSecret)return bad('GOOGLE_CLIENT_SECRET is missing');
+  if(!redirect)return bad('GMAIL_REDIRECT_URI is missing');
+  let uri:URL;try{uri=new URL(redirect);}catch{return bad('GMAIL_REDIRECT_URI is not a valid URL');}
+  if(uri.protocol!=='https:'||uri.pathname!==callbackPath||uri.search||uri.hash||uri.username||uri.password)return bad('GMAIL_REDIRECT_URI must be an exact HTTPS /api/gmail/callback URL');
+  if(!encodedKey||!/^[A-Za-z0-9+/_-]{43}=?$/.test(encodedKey))return bad('GMAIL_TOKEN_ENCRYPTION_KEY must be a Base64-encoded 32-byte random key');
+  const encryptionKey=Buffer.from(encodedKey,'base64');
+  if(encryptionKey.length!==32)return bad('GMAIL_TOKEN_ENCRYPTION_KEY must decode to 32 bytes');
   return {clientId,clientSecret,redirect,uri,encryptionKey};
 }
 export function seal(value:unknown,aad:string){

@@ -21,3 +21,16 @@ Use Node 22. Run `npm install` and `npm run dev`. Gmail OAuth requires an HTTPS 
 7. Google restricted scopes require verification and potentially a security assessment before general public release. Review the privacy policy and verify provider data handling (including human access and retention) before public launch. Testing-mode Google refresh tokens can expire after seven days. No background ingestion, mail modification or attachment processing is enabled.
 
 Gmail-derived Tifs are user-controlled, never used for ads, and can be deleted independently. Keep test mode until the consent flow and Google requirements are validated.
+
+
+## Personal inbound email forwarding
+
+Every auth account receives a random `tif-<uuid>@inbox.tifany.app` address. Supabase backfill and registration trigger issue addresses; private RLS inbox rows are imported only through an authenticated provider webhook. AI analysis always requires the owner’s per-message consent. Plain-text previews are limited to 4,000 characters; attachments and HTML are not displayed. Successful analysis/discard clears the preview and keeps a minimal receipt for deduplication. Up to 20 imports per 24 hours and 50 pending per account, and 2 MiB maximum provider response.
+
+### Activate receiving (administrator)
+
+1. Use a dedicated Resend account/project for Tifany. Add and verify `inbox.tifany.app`; enable receiving and add the exact MX record Resend displays at the DNS host for this subdomain only. Do not change the root domain's mail records.
+2. Add an `email.received` webhook to `https://www.tifany.app/api/forwarding/inbound`. Copy its signing secret directly into Vercel as a sensitive server variable `RESEND_WEBHOOK_SECRET`.
+3. Create a dedicated Resend API credential capable of retrieving received mail, and set `RESEND_API_KEY` in Vercel as a sensitive server variable. Set the existing project's legacy Supabase `service_role` JWT as `SUPABASE_SERVICE_ROLE_KEY` (server-only, never NEXT_PUBLIC). Keep these credentials secret; don't commit or paste them in chat.
+4. Redeploy, leave `TIFANY_FORWARDING_ENABLED` unset, and manually forward a harmless test message to a reserved address shown in the signed-in dashboard. Confirm the webhook succeeds and only the correct account can see the preview. Verify AI conversion and discard behavior; then set `TIFANY_FORWARDING_ENABLED=true` in Production and redeploy. This flag controls whether the dashboard presents the address as ready for use.
+5. Recheck Resend retention and quotas before onboarding customers. For non-plain-text messages, users need to consult the original or paste selected safe text manually.

@@ -24,11 +24,14 @@ export function rest(c:Context,path:string,init:RequestInit={}){
 }
 const output=z.object({title:z.string().trim().min(1).max(120),body:z.string().max(700),color:z.enum(['red','orange','blue','green']),kind:z.enum(['FINANCE','RENEWAL','SHOPPING','CLEANUP','INFO']),suggestion:z.string().max(500).nullable()});
 export const messageInput=z.object({message:z.string().trim().min(1).max(6000),suggestions:z.boolean().default(true)});
-export async function analyzeTif(c:Context,message:string,suggestions:boolean,gmailSource?:string){
+export async function analyzeTif(c:Context,message:string,suggestions:boolean,gmailSource?:string,forwardSource?:string){
   const key=process.env.OPENAI_API_KEY;
   if(!key)throw new ApiError(503,'AI is not configured');
-  if(gmailSource){
-    const existing=await rest(c,'tifany_ai_tifs?gmail_source_key=eq.'+encodeURIComponent(gmailSource)+'&select=id,title,body,color,kind,suggestion,created_at');
+  const source=forwardSource||gmailSource;
+  const sourceColumn=forwardSource?'forward_source_key':'gmail_source_key';
+  const sourceFilter='tifany_ai_tifs?user_id=eq.'+encodeURIComponent(c.user.id)+'&'+sourceColumn+'=eq.'+encodeURIComponent(source||'');
+  if(source){
+    const existing=await rest(c,sourceFilter+'&select=id,title,body,color,kind,suggestion,created_at');
     if(!existing.ok)throw new ApiError(502,'Unable to check existing Tifs');
     const rows=await existing.json();
     if(rows.length)return rows[0];
@@ -52,8 +55,8 @@ export async function analyzeTif(c:Context,message:string,suggestions:boolean,gm
   const result=await r.json();
   let raw:unknown;try{raw=JSON.parse(result.choices[0].message.content);}catch{throw new ApiError(502,'Invalid AI response');}
   const parsed=output.safeParse(raw);if(!parsed.success)throw new ApiError(502,'Invalid AI response');
-  const row={...parsed.data,suggestion:suggestions?parsed.data.suggestion:null,user_id:c.user.id,...(gmailSource?{gmail_source_key:gmailSource}:{})};
+  const row={...parsed.data,suggestion:suggestions?parsed.data.suggestion:null,user_id:c.user.id,...(gmailSource?{gmail_source_key:gmailSource}:{}),...(forwardSource?{forward_source_key:forwardSource}:{})};
   const saved=await rest(c,'tifany_ai_tifs',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});
-  if(!saved.ok){if(gmailSource&&saved.status===409){const again=await rest(c,'tifany_ai_tifs?gmail_source_key=eq.'+encodeURIComponent(gmailSource)+'&select=id,title,body,color,kind,suggestion,created_at');if(again.ok){const rows=await again.json();if(rows[0])return rows[0];}}throw new ApiError(502,'Unable to save Tif');}
+  if(!saved.ok){if(source&&saved.status===409){const again=await rest(c,sourceFilter+'&select=id,title,body,color,kind,suggestion,created_at');if(again.ok){const rows=await again.json();if(rows[0])return rows[0];}}throw new ApiError(502,'Unable to save Tif');}
   return (await saved.json())[0];
 }
